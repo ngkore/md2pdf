@@ -83,7 +83,7 @@ export function clear(){
   pdf=null
   $('pager').hidden=true
 }
-export async function show(bytes,start){
+export async function show(bytes,start,bodyStart){
   clear()
   const id=version
   const library=await import(globalThis.portable?.viewer||'./pdf.min.mjs')
@@ -93,7 +93,7 @@ export async function show(bytes,start){
   if(id!==version){doc.destroy();return}
   pdf=doc
   doc.ratio=height/width
-  current=start?3:Math.min(current,doc.numPages)
+  current=start?bodyStart:Math.min(current,doc.numPages)
   $('pager').hidden=pages.hidden
   layout()
 }

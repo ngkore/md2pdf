@@ -41,7 +41,7 @@ async function convert(id,start=false){
     $('save').querySelector('span').textContent='Download PDF'
     $('summary').textContent=result.pages+' pages  ·  '+(result.bytes.length/1048576).toFixed(2)+' MB'
     message(result.warnings.join('\n'))
-    try{await show(result.bytes,start)}
+    try{await show(result.bytes,start,result.bodyStart)}
     catch(err){
       if(id===revision)message([...result.warnings,'PDF ready. Preview unavailable in this browser.'].join('\n'))
       console.error(err)

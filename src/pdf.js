@@ -1,3 +1,4 @@
+import {contents} from './contents.js'
 import {PDFDocument,PageSizes} from 'pdf-lib'
 import * as fontAdapter from './fonts.js'
 import {parse} from './parse.js'
@@ -17,7 +18,10 @@ export async function generate(input,fontData,decode=rasterize){
   const [W,H]=input.paper==='Letter'?PageSizes.Letter:PageSizes.A4
   const width=W-2*margin, bottom=H-margin,capacity=H-2*margin
   const add=()=>doc.addPage([W,H])
-  const cover=add(),toc=add()
+  const blocks=parse(input.source,warnings)
+  const plan=contents(blocks.filter(b=>b.kind==='heading'),wrap,width,capacity)
+  const cover=add(),contentsPages=Array.from({length:plan.count},add)
+  const bodyStart=plan.count+2
   let page=add(),top=margin
   function next(){page=add();top=margin}
   function room(h){if(top>margin&&top+h>bottom)next()}
@@ -195,7 +199,6 @@ export async function generate(input,fontData,decode=rasterize){
     }
     top+=b.depth?4:level?6:9
   }
-  const blocks=parse(input.source,warnings)
   for(const [i,b] of blocks.entries()){
     const markerWidth=b.marker?fonts[0].widthOfTextAtSize(b.marker,11)+6:0
     const listIndent=Math.max(b.depth*25,markerWidth)
@@ -209,7 +212,7 @@ export async function generate(input,fontData,decode=rasterize){
       default:paragraph(b,x,w,blocks[i+1])
     }
   }
-  // With the final body page references available, fill the two reserved pages.
+  // With the final body page references available, fill the reserved front pages.
   let titleSize=36,title
   do{
     title=wrap([{text:input.title}],titleSize,width-40)
@@ -218,41 +221,26 @@ export async function generate(input,fontData,decode=rasterize){
   }while(titleSize>=14)
   if(titleSize<14)throw Error('Title too long for the cover.')
   title.forEach((line,i)=>draw(cover,line,margin+20,H/2+(title.length-1-2*i)*titleSize*.675-titleSize*.32,width-40,{align:'center',bold:true,ink:'142c42'}))
-  label(toc,'Table of contents',margin,margin+24,24,width,{bold:true,ink:'142c42'})
+  const [toc]=contentsPages
+  contentsPages.forEach(p=>{
+    label(p,'Table of contents',margin,margin+24,24,width,{bold:true,ink:'142c42'})
+  })
   if(!headings.length){
     label(toc,'Document',margin,margin+64,11,width)
     label(toc,'3',margin,margin+64,11,width,{align:'right'})
     toc.node.addAnnot(doc.context.register(doc.context.obj({Type:'Annot',Subtype:'Link',Rect:[margin,H-margin-68,W-margin,H-margin-51],Border:[0,0,0],Dest:[doc.getPage(2).ref,'Fit']})))
   }
-  let fitted=false
-  for(const cols of [1,2]){
-    for(const size of [11,10,9,8]){
-      const col=(width-22*(cols-1))/cols
-      let y=margin+49,c=0
-      const entries=headings.map(h=>{
-        const indent=(h.level-1)*size*.95
-        const lines=wrap([{text:h.label}],size,col-indent-28)
-        const height=lines.length*size*1.4+size*.55
-        if(y+height>bottom){c++;y=margin+49}
-        const pos={x:margin+c*(col+22),y,indent,lines,h}
-        y+=height
-        return pos
-      })
-      if(c>=cols||y>bottom)continue
-      for(const {x,y,indent,lines,h} of entries){
-        lines.forEach((line,i)=>draw(toc,line,x+indent,H-y-size-i*size*1.4,col-indent-28,{bold:h.level===1,ink:h.level===1?'142c42':'3e556b'}))
-        label(toc,String(h.number),x,y+size,size,col,{align:'right',ink:'235880'})
-        links.push({page:toc,href:'#'+h.id,rect:[x,H-y-lines.length*size*1.4,x+col,H-y]})
-      }
-      fitted=true
-      break
-    }
-    if(fitted)break
+  const {size,col,lead}=plan
+  for(const {index,page,left,offset,indent,area,lines} of plan.entries){
+    const p=contentsPages[page],h=headings[index]
+    const x=margin+left,y=margin+49+offset
+    lines.forEach((line,i)=>draw(p,line,x+indent,H-y-size-i*lead,area,{bold:h.level===1,ink:h.level===1?'142c42':'3e556b'}))
+    label(p,String(h.number),x,y+size,size,col,{align:'right',ink:'235880'})
+    links.push({page:p,href:'#'+h.id,rect:[x,H-y-lines.length*lead,x+col,H-y]})
   }
-  if(!fitted)throw Error('Contents exceed one page. Shorten headings or reduce their number.')
   doc.getPages().forEach((p,i)=>{
     if(i) label(p,String(i+1),margin,H-margin/2,9,width,{align:'center',ink:'4c6071'})
   })
   navigation(doc,headings,links,warnings,anchors,input.path)
-  return {bytes:await doc.save(),warnings:[...warnings],pages:doc.getPageCount(),headings:headings.map(({label,number})=>({label,number}))}
+  return {bytes:await doc.save(),bodyStart,warnings:[...warnings],pages:doc.getPageCount(),headings:headings.map(({label,number})=>({label,number}))}
 }

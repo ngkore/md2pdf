@@ -54,8 +54,24 @@ test('nested lists, tasks, duplicate slugs, literal HTML and whitespace',()=>{
   assert.equal(b[4].runs.map(r=>r.text).join(''),'  const n = 3;')
   assert.match(b[5].runs[0].text,/script/)
 })
-test('overflowing contents fails explicitly and unheaded text keeps all three pages',async()=>{
-  await assert.rejects(generate({...example,source:'# Title\n\n'.repeat(150)},fontData),/Contents exceed/)
+test('long contents preserve every destination and start the body after the contents',async()=>{
+  const source=Array.from({length:150},(_,i)=>'#'.repeat(i%6+1)+' Section '+i+' with a heading that wraps in a narrow column').join('\n\n')
+  for(const paper of ['A4','Letter']){
+    const result=await generate({...example,source,paper},fontData)
+    assert.ok(result.bodyStart>3)
+    assert.equal(result.headings[0].number,result.bodyStart)
+    assert.deepEqual(result.warnings,[])
+    const pdf=await PDFDocument.load(result.bytes)
+    const pages=pdf.getPages().slice(1,result.bodyStart-1)
+    const links=pages.flatMap(page=>page.node.Annots().asArray())
+    assert.equal(links.length,150)
+    links.forEach((ref,i)=>{
+      const dest=pdf.context.lookup(ref).lookup(PDFName.of('Dest'))
+      assert.equal(dest.get(0),pdf.getPage(result.headings[i].number-1).ref)
+    })
+  }
+})
+test('unheaded text keeps all three pages',async()=>{
   const result=await generate({...example,source:'Text'},fontData)
   assert.equal(result.pages,3)
 })

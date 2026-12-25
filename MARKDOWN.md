@@ -17,13 +17,15 @@ Compare [Formatting.md](samples/Formatting.md) with [Formatting.pdf](samples/For
 | Images | Local PNG, JPEG and SVG, linked images, title captions and basic HTML image sizing |
 | Notes | Simple footnotes such as `[^1]` with a separate `[^1]: Text` definition appear as linked endnotes. |
 
+The table of contents starts on page 2 and continues as needed. The preview opens on the first page of the main text.
+
 ## Limits
 
 - Links to other files or folders stay as text. Remote images are skipped. The app warns about both.
 - HTML support is selective. Scripts and CSS do not run. Comments and recognized YAML front matter are omitted.
 - Math supports simple scripts and selected symbols. Full TeX, diagram rendering, citations, definition lists, wiki links, emoji shortcodes and MDX have no dedicated renderer.
 - Complex scripts and emoji can exceed the fonts' coverage. Missing glyphs produce a warning.
-- Multi-block notes, deeply nested alerts, unusual link nesting and raw HTML can lose formatting. The contents must fit on page 2.
+- Multi-block notes, deeply nested alerts, unusual link nesting and raw HTML can lose formatting.
 
 ## Coverage check
 
