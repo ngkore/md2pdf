@@ -1,0 +1,20 @@
+{
+  "name":"md2pdf",
+  "private":true,
+  "type":"module",
+  "scripts":{
+    "build":"node build.mjs",
+    "start":"npm run build && node server.mjs",
+    "test":"node --test tests/*.test.js",
+    "sample":"node tests/sample.js",
+    "browser":"node tests/browser.js"
+  },
+  "dependencies":{
+    "jszip":"3.10.1",
+    "marked":"17.0.5",
+    "pdf-lib":"1.17.1",
+    "pdfjs-dist":"5.6.205",
+    "prismjs":"1.30.0"
+  },
+  "devDependencies":{"esbuild":"0.28.1","sharp":"0.35.6","playwright":"^1.60.0"}
+}

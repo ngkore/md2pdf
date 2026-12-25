@@ -1,0 +1,43 @@
+import {readFile} from 'node:fs/promises'
+import {PDFDocument} from 'pdf-lib'
+import {chromium} from 'playwright'
+import {server} from '../server.mjs'
+import assert from 'node:assert/strict'
+import {once} from 'node:events'
+import {pathToFileURL} from 'node:url'
+
+const browser=await chromium.launch()
+try{
+  server.listen(0,'127.0.0.1')
+  await once(server,'listening')
+  for(const url of ['http://127.0.0.1:'+server.address().port+'/md2pdf/',pathToFileURL('dist/Folio.html').href]){
+    const page=await browser.newPage()
+    page.on('pageerror',console.error)
+    page.on('console',m=>{if(m.type()==='error')console.error(m.text())})
+    const external=[]
+    page.on('request',req=>{if(/^https?:/.test(req.url())&&!req.url().startsWith('http://127.0.0.1:'))external.push(req.url())})
+    await page.goto(url)
+    await page.waitForSelector('[data-page="3"] canvas')
+    assert.equal(await page.locator('#alert').textContent(),'')
+    await page.click('#prev')
+    await page.click('[data-page="2"] a')
+    assert.equal(await page.innerText('#current'),'3')
+    await page.setInputFiles('#files','samples/Edge-cases.md')
+    await page.waitForSelector('#alert:visible')
+    assert.match(await page.innerText('#alert'),/missing.png/)
+    await page.setInputFiles('#files','dist/example.zip')
+    await page.waitForSelector('[data-page="3"] canvas')
+    await page.fill('#title','New cover')
+    const download=page.waitForEvent('download')
+    await page.click('#save')
+    const saved=await download
+    assert.equal(saved.suggestedFilename(),'New cover.pdf')
+    const doc=await PDFDocument.load(await readFile(await saved.path()))
+    assert.equal(doc.getTitle(),'New cover')
+    assert.ok(doc.getPageCount()>=8)
+    await page.click('#source')
+    assert.match(await page.innerText('#raw'),/Orbital Mechanics/)
+    assert.deepEqual(external,[])
+    await page.close()
+  }
+}finally{server.close();await browser.close()}

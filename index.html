@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; font-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'">
+<title>Folio · Markdown to PDF</title>
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.js"></script>
+</head>
+<body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+<symbol id="sheet" viewBox="0 0 24 24"><path d="M14 2H5v20h14V7z M14 2v6h5 M9 12h6 M9 16h5"/></symbol>
+<symbol id="code" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></symbol>
+<symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 5 2c-2 1-2 2-2 3m0 3h.01"/></symbol>
+<symbol id="shield" viewBox="0 0 24 24"><path d="M12 2 3.8 5v6q0 7 8.2 11Q20 18 20 11V5z M8.7 12l2.2 2.2 4.5-5"/></symbol>
+<symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+<symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></symbol>
+<symbol id="picture" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.5"/><path d="M4 18l5-5 3 3 5-6 4 5"/></symbol>
+</svg>
+<header>
+<div class="brand"><svg viewBox="0 0 38 40" class="logo"><path fill="#aaa0ff" d="M1 9 23 1v29L1 38Z"/><path fill="#7866ed" d="m8 6 23-5v30L8 37Z"/><path fill="#5543d9" d="m15 4 22 3v31l-22-3Z"/><path d="m21 14 10 1.4m-10 5 7 1" stroke="white" stroke-width="2.5"/></svg>Folio</div>
+<span class="subtitle">Markdown to PDF</span>
+<div class="local"><svg><use href="#shield"/></svg>Processed locally</div>
+<button id="guide"><svg><use href="#help"/></svg>How it works</button>
+</header>
+<main>
+<aside>
+<section>
+<h1>Source files</h1>
+<input type="file" id="files" multiple accept=".md,.zip,.png,.jpg,.jpeg,.svg" hidden>
+<button id="drop">
+<svg class="art" viewBox="0 0 104 70" fill="none" aria-hidden="true">
+<g transform="rotate(-15 36 37)"><rect x="13" y="14" width="42" height="48" rx="6" fill="#e1dcff" stroke="#afa4f9"/><circle cx="26" cy="28" r="4" fill="#9d8ef3"/><path d="m18 50 10-12 6 6 8-12 8 18Z" fill="#aa9df5"/></g>
+<g transform="rotate(10 65 34)"><path d="M45 6h26l14 14v36a6 6 0 0 1-6 6H45a6 6 0 0 1-6-6V12a6 6 0 0 1 6-6Z" fill="white" stroke="#8675ef"/><path d="M71 6v10q0 4 4 4h10" stroke="#8675ef" fill="#e3dfff"/><rect x="46" y="28" width="32" height="21" rx="4" fill="#6652df"/><path d="M51 43V34l5 6 5-6v9m9-10v10m-4-4 4 4 4-4" stroke="white" stroke-width="2"/></g>
+</svg>
+<strong>Drop files here</strong>
+<span>Markdown, ZIP, or images</span>
+<span class="browse">Browse files</span>
+</button>
+<div class="file">
+<svg><use href="#sheet"/></svg><span id="filename">Orbital Mechanics.md</span><small id="sample">Sample</small>
+<button id="reset" title="Restore example" aria-label="Restore example" hidden>×</button>
+</div>
+<button id="assets"><svg><use href="#picture"/></svg><span id="count"></span><svg><use href="#plus"/></svg></button>
+</section>
+<section>
+<h2>PDF settings</h2>
+<label for="title">Document title</label>
+<input id="title" maxlength="400" value="Orbital Mechanics">
+<label for="paper">Page size</label>
+<select id="paper"><option value="A4">A4 (210 × 297 mm)</option><option value="Letter">US Letter (8.5 × 11 in)</option></select>
+</section>
+<div id="alert" role="alert" hidden></div>
+<button id="save" disabled><svg><use href="#download"/></svg><span>Preparing PDF…</span></button>
+<div id="summary" aria-live="polite"></div>
+</aside>
+<article>
+<nav>
+<button class="active" id="preview"><svg><use href="#sheet"/></svg>PDF preview</button>
+<button id="source"><svg><use href="#code"/></svg>Markdown</button>
+<div id="tools">
+<button id="less" aria-label="Zoom out"><svg><use href="#minus"/></svg></button><button id="scale" title="Reset zoom">100%</button><button id="more" aria-label="Zoom in"><svg><use href="#plus"/></svg></button>
+</div>
+<button id="wide" title="Expand or restore preview" aria-label="Expand or restore preview"><svg><use href="#expand"/></svg></button>
+</nav>
+<div id="stage"><div id="pages"></div><pre id="raw" hidden></pre></div>
+<div id="pager"><button id="prev" aria-label="Previous page"><svg><use href="#arrow"/></svg></button><span id="current">3</span><span id="total"></span><button id="next" aria-label="Next page"><svg><use href="#arrow"/></svg></button></div>
+</article>
+</main>
+<dialog>
+<h2>How it works</h2>
+<p>Select a Markdown file with its images, or use a ZIP containing one .md file and its image folders. You can add missing images later.</p>
+<p>The title starts from the filename. Folio generates the PDF locally as you make changes. The preview opens at the first page of text. Scroll up to see the cover and clickable contents.</p>
+<p>Choose <b>Download PDF</b> to save the previewed file. Remote images are never fetched. Use local image paths instead.</p>
+<a href="./example.zip" download>Download the sample ZIP</a>
+<form method="dialog"><button>Close</button></form>
+</dialog>
+</body></html>
