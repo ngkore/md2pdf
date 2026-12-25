@@ -89,3 +89,21 @@ test('all five alerts, optional blank lines, quote isolation and pagination',asy
   const pdf=await generate({...example,source:'> [!TIP]\n> '+('long words '.repeat(1300))},fontData)
   assert.ok(pdf.pages>4)
 })
+
+test('inline code keeps its padding and text inside narrow lines',async()=>{
+  const {typeset}=await import('../src/text.js')
+  const doc=await PDFDocument.create()
+  const face=await doc.embedFont('Helvetica')
+  const {wrap}=typeset([face,face,face],[],new Set())
+  const text='project.config.json'
+  const runs=parse('Open `project.config.json` now.')[0].runs
+  const lines=wrap(runs,11,115)
+  const boxes=lines.flatMap(line=>line.pieces).filter(p=>p.fragment)
+  assert.equal(boxes.length,1)
+  assert.ok(boxes[0].width>boxes[0].fragment.width)
+  const narrow=wrap(runs,11,42)
+  assert.ok(narrow.every(line=>line.width<=42))
+  const parts=narrow.flatMap(line=>line.pieces).filter(p=>p.fragment)
+  assert.ok(parts.length>1)
+  assert.equal(parts.flatMap(p=>p.fragment.pieces.map(c=>c.text)).join(''),text)
+})

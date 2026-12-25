@@ -24,7 +24,7 @@ jobs:
           python3 -m venv /tmp/check-pdf
           /tmp/check-pdf/bin/pip install pypdf pdfplumber
           /tmp/check-pdf/bin/python tests/verify_pdf.py
-          cp samples/Orbital-Mechanics.pdf dist/samples/
+          cp samples/Orbital-Mechanics.pdf samples/Formatting.pdf dist/samples/
       - run: npx playwright install --with-deps chromium
       - run: npm run browser
       - uses: actions/upload-pages-artifact@v3

@@ -17,8 +17,22 @@ try{
     const external=[]
     page.on('request',req=>{if(/^https?:/.test(req.url())&&!req.url().startsWith('http://127.0.0.1:'))external.push(req.url())})
     await page.goto(url)
-    assert.equal(await page.title(),'md2pdf · Markdown to PDF')
-    assert.equal(await page.innerText('.brand'),'md2pdf')
+    assert.equal(await page.title(),'M2P')
+    await page.locator('link[rel="icon"]').evaluate(async link=>{
+      const image=new Image()
+      image.src=link.href
+      await image.decode()
+    })
+    assert.ok(await page.evaluate(async()=>{
+      const faces=await document.fonts.load('14px ABeeZee')
+      const elements=document.querySelectorAll('.brand,button,input,select,option,dialog p,#raw,#pager')
+      return faces.length>0&&[...elements].every(el=>getComputedStyle(el).fontFamily.startsWith('ABeeZee'))
+    }))
+    assert.equal((await page.innerText('.brand')).trim(),'M2P')
+    const field=await page.locator('#paper').boundingBox()
+    const arrow=await page.locator('.paper-select svg').boundingBox()
+    assert.ok(Math.abs(arrow.y+arrow.height/2-field.y-field.height/2)<1)
+    assert.ok(field.x+field.width-arrow.x-arrow.width>=12)
     await page.waitForSelector('[data-page="3"] canvas')
     assert.equal(await page.locator('#alert').textContent(),'')
     await page.click('#prev')

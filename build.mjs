@@ -36,9 +36,18 @@ for(const [name,file] of [['viewer','pdf.min.mjs'],['worker','pdf.worker.min.mjs
 globalThis.portable=local
 document.querySelector('dialog a').href=URL.createObjectURL(new Blob([local['example.zip']],{type:'application/zip'}))
 `
-const html=readFileSync('index.html','utf8')
+// Give the header mark a light edge so it stays visible on dark browser tabs.
+const template=readFileSync('index.html','utf8')
+const mark=template.match(/<svg class="logo"[^>]*>([\s\S]*?)<\/svg>/)[1]
+const icon='<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 44 44"><circle cx="20" cy="20" r="22" fill="white"/>'+mark+'</svg>'
+writeFileSync('dist/favicon.svg',icon)
+
+// Embed UI assets for the offline file so it also works outside dist.
+const css=readFileSync('style.css','utf8').replace(/\.\/(regular|italic)\.ttf/g,(_,face)=>'data:font/ttf;base64,'+b64(face+'.ttf'))
+const html=template
+  .replace('./favicon.svg','data:image/svg+xml;base64,'+b64('favicon.svg'))
   .replace('<a href="./example.zip"',()=>'<details><summary>Third-party licenses</summary><pre style="white-space:pre-wrap">'+licenses.replaceAll('&','&amp;').replaceAll('<','&lt;')+'</pre></details><a href="./example.zip"')
-  .replace('<link rel="stylesheet" href="./style.css">',()=>'<style>'+readFileSync('style.css','utf8')+'</style>')
+  .replace('<link rel="stylesheet" href="./style.css">',()=>'<style>'+css+'</style>')
   .replace('<script type="module" src="./app.js"></script>','')
   .replace("default-src 'self';","default-src 'self'; script-src 'unsafe-inline' blob:;")
   .replace('</body>',()=>'<script type="module">'+boot+';\n'+readFileSync('dist/app.js','utf8').replace(/<\/script/gi,'<\\/script')+'\n</script></body>')

@@ -1,18 +1,34 @@
 import {PDFName,PDFHexString,PDFString} from 'pdf-lib'
-export function navigation(doc,headings,links,warnings){
+// Convert a self-reference to a fragment only when it names this document.
+function resolveFragment(href,path){
+  const hash=href.indexOf('#')
+  if(hash<1||!path)return href
+  let file=href.slice(0,hash)
+  try{file=decodeURIComponent(file)}catch{return href}
+  return file.replace(/^(\.\/)+/,'')===path.split('/').pop()?href.slice(hash):href
+}
+
+// Escape PDF string delimiters and encode Unicode without re-encoding existing URLs.
+function uri(value){
+  return encodeURI(value).replace(/%25([0-9a-f]{2})/gi,'%$1').replaceAll('(','%28').replaceAll(')','%29')
+}
+
+// Resolve annotations after pagination so bookmarks and endnotes use actual page references.
+export function navigation(doc,headings,links,warnings,anchors,path){
   const ctx=doc.context
   const destination=h=>[h.page.ref,'XYZ',null,h.top,null]
   const targets=new Map(headings.map(h=>[h.id,h]))
-  for(const {page,rect,href} of links){
+  for(const {page,rect,href:raw} of links){
+    const href=resolveFragment(raw,path)
     let action
     if(href.startsWith('#')){
       let id=href.slice(1)
       try{id=decodeURIComponent(id)}catch{}
-      const target=targets.get(id)
+      const target=anchors.get(id)||targets.get(id)
       if(!target){ warnings.add('Unknown section '+href);continue }
       action={Dest:destination(target)}
     }else if(/^(https?:|mailto:)/i.test(href)){
-      action={A:{S:'URI',URI:PDFString.of(href.replace(/[()\\\r\n]/g,c=>encodeURIComponent(c).replace('(','%28').replace(')','%29')))}}
+      action={A:{S:'URI',URI:PDFString.of(uri(href))}}
     }else{warnings.add('Link left as text: '+href);continue}
     page.node.addAnnot(ctx.register(ctx.obj({Type:'Annot',Subtype:'Link',Rect:rect,Border:[0,0,0],...action})))
   }

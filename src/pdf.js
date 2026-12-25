@@ -12,7 +12,7 @@ export async function generate(input,fontData,decode=rasterize){
   doc.setCreator('md2pdf')
   doc.registerFontkit(fontAdapter)
   const fonts=await Promise.all(fontData.map(bytes=>doc.embedFont(bytes)))
-  const links=[],headings=[],warnings=new Set(),images=new Map()
+  const links=[],headings=[],anchors=new Map(),warnings=new Set(),images=new Map()
   const {wrap,draw}=typeset(fonts,links,warnings)
   const [W,H]=input.paper==='Letter'?PageSizes.Letter:PageSizes.A4
   const width=W-2*margin, bottom=H-margin,capacity=H-2*margin
@@ -27,6 +27,13 @@ export async function generate(input,fontData,decode=rasterize){
   function box(x,y,w,h,fill){
     page.drawRectangle({x,y:H-y-h,width:w,height:h,color:color(fill)})
   }
+  // Place the marker only after the block has chosen its page.
+  function marker(b,x,size=11){
+    if(!b.marker)return
+    const end=x-4-Math.min(b.quote||0,5)*15
+    label(page,b.marker,margin,top+size,size,Math.max(20,end-margin),{align:'right',ink:'29618b'})
+    b.marker=undefined
+  }
   function callout(b,x,w){
     const accents={
       NOTE:['245c9d','f0f6fd'],TIP:['12634c','eef8f3'],
@@ -37,6 +44,7 @@ export async function generate(input,fontData,decode=rasterize){
     const lines=b.paragraphs.flatMap(runs=>wrap(runs,10.6,w-30))
     const lead=15.6, fixed=37
     room(Math.min(capacity,fixed+lines.length*lead))
+    marker(b,x)
     do{
       const count=Math.floor((bottom-top-fixed)/lead)
       const part=lines.splice(0,count)
@@ -57,6 +65,7 @@ export async function generate(input,fontData,decode=rasterize){
     while(lines.length){
       const count=Math.floor((bottom-top-22)/lead)
       if(count<1){next();continue}
+      marker(b,x)
       const part=lines.splice(0,count)
       const h=part.length*lead+22
       page.drawSvgPath('M4 0 H'+(w-4)+' q4 0 4 4 v'+(h-8)+' q0 4 -4 4 H4 q-4 0 -4 -4 V4 q0 -4 4 -4 Z',{x,y:H-top,color:color('222b38')})
@@ -77,7 +86,7 @@ export async function generate(input,fontData,decode=rasterize){
         const lines=[]
         let runs=[]
         for(const run of cell){
-          if(!run.image){runs.push(run);continue}
+          if(run.image===undefined){runs.push(run);continue}
           if(runs.length)lines.push(...wrap(runs,size,cw-pad*2))
           runs=[]
           const pic=await resolveImage(run)
@@ -112,6 +121,7 @@ export async function generate(input,fontData,decode=rasterize){
       box(x,top-.45,w,.45,'cfdeeb')
     }
     room(hh+(rows[1]?Math.min(height(rows[1]),capacity-hh):0))
+    marker(b,x)
     paint(header,0,0,length(header))
     for(let i=1;i<rows.length;i++){
       const row=rows[i]
@@ -153,6 +163,8 @@ export async function generate(input,fontData,decode=rasterize){
     if(top+fw*ratio+ch>bottom&&(bottom-top-ch)>fw*ratio*.76)fw=(bottom-top-ch)/ratio
     const h=fw*ratio
     room(h+ch)
+    if(b.anchor)anchors.set(b.anchor,{page,top:H-top})
+    marker(b,x)
     const fx=x+(b.align==='left'?0:b.align==='right'?w-fw:(w-fw)/2)
     page.drawImage(pic.ref,{x:fx,y:H-top-h,width:fw,height:h})
     if(b.href)links.push({page,href:b.href,rect:[fx,H-top-h,fx+fw,H-top]})
@@ -172,25 +184,28 @@ export async function generate(input,fontData,decode=rasterize){
       headings.push({...b,page,top:H-top,number:doc.getPageCount()})
     }
     room(Math.min(lines.length,2)*lead)
-    if(b.marker)label(page,b.marker,margin,top+size,size,Math.max(20,x-margin-4),{align:'right',ink:'29618b'})
+    if(b.anchor)anchors.set(b.anchor,{page,top:H-top})
+    marker(b,x,Math.min(size,11))
     for(let i=0;i<lines.length;i++){
       if(lines.length-i===2)room(2*lead)
       room(lead)
-      if(b.quote)box(x-11,top,2,lead,'8bb3d2')
-      draw(page,lines[i],x,H-top-size,w,{bold:!!level,justify:!level,ink:b.quote?'466078':level?'142c42':'283440'})
+      for(let d=0;d<Math.min(b.quote||0,5);d++)box(x-11-d*15,top,2,lead,'8bb3d2')
+      draw(page,lines[i],x,H-top-size,w,{bold:!!level,justify:!level&&!b.align,align:b.align,ink:b.quote?'466078':level?'142c42':'283440'})
       top+=lead
     }
     top+=b.depth?4:level?6:9
   }
-  const blocks=parse(input.source)
+  const blocks=parse(input.source,warnings)
   for(const [i,b] of blocks.entries()){
-    const indent=Math.min(width*.55,b.depth*25+(b.quote?15:0)),x=margin+indent,w=width-indent
+    const markerWidth=b.marker?fonts[0].widthOfTextAtSize(b.marker,11)+6:0
+    const listIndent=Math.max(b.depth*25,markerWidth)
+    const indent=Math.min(width*.55,listIndent+Math.min(b.quote||0,5)*15),x=margin+indent,w=width-indent
     switch(b.kind){
       case 'callout':callout(b,x,w);break
       case 'image':await figure(b,x,w);break
       case 'code':codeBlock(b,x,w);break
       case 'table':await table(b,x,w);break
-      case 'rule':room(10);box(x,top+3,w,.8,'c4d2de');top+=15;break
+      case 'rule':room(12);marker(b,x);box(x,top+3,w,.8,'c4d2de');top+=15;break
       default:paragraph(b,x,w,blocks[i+1])
     }
   }
@@ -238,6 +253,6 @@ export async function generate(input,fontData,decode=rasterize){
   doc.getPages().forEach((p,i)=>{
     if(i) label(p,String(i+1),margin,H-margin/2,9,width,{align:'center',ink:'4c6071'})
   })
-  navigation(doc,headings,links,warnings)
+  navigation(doc,headings,links,warnings,anchors,input.path)
   return {bytes:await doc.save(),warnings:[...warnings],pages:doc.getPageCount(),headings:headings.map(({label,number})=>({label,number}))}
 }

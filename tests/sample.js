@@ -13,4 +13,8 @@ if(import.meta.main){
   const result=await generate(example,fontData,decode)
   console.log(result.headings,result.warnings)
   await writeFile('samples/Orbital-Mechanics.pdf',result.bytes)
+  const source=await readFile('samples/Formatting.md','utf8')
+  const formatting=await generate({...example,title:'Markdown formatting',path:'Formatting.md',source},fontData,decode)
+  if(formatting.warnings.length)throw Error(formatting.warnings.join('\n'))
+  await writeFile('samples/Formatting.pdf',formatting.bytes)
 }

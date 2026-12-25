@@ -16,6 +16,8 @@ Use relative paths for local PNG, JPG, JPEG or SVG images. Remote images are not
 
 [Sample ZIP](https://chmodshubham.github.io/md2pdf/example.zip) · [Sample PDF](samples/Orbital-Mechanics.pdf)
 
+[Markdown support and limitations](MARKDOWN.md)
+
 ## Run locally
 
 Requires Git, Node.js 24.2 or newer, and npm.

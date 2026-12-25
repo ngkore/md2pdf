@@ -4,7 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; font-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'">
-<title>md2pdf · Markdown to PDF</title>
+<title>M2P</title>
+<link rel="icon" type="image/svg+xml" href="./favicon.svg">
 <link rel="stylesheet" href="./style.css">
 <script type="module" src="./app.js"></script>
 </head>
@@ -22,7 +23,14 @@
 <symbol id="picture" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.5"/><path d="M4 18l5-5 3 3 5-6 4 5"/></symbol>
 </svg>
 <header>
-<div class="brand"><svg viewBox="0 0 38 40" class="logo"><path fill="#aaa0ff" d="M1 9 23 1v29L1 38Z"/><path fill="#7866ed" d="m8 6 23-5v30L8 37Z"/><path fill="#5543d9" d="m15 4 22 3v31l-22-3Z"/><path d="m21 14 10 1.4m-10 5 7 1" stroke="white" stroke-width="2.5"/></svg>md2pdf</div>
+<div class="brand">
+  <svg class="logo" viewBox="0 0 40 40" aria-hidden="true">
+    <circle cx="20" cy="20" r="20" fill="#080809"/>
+    <path fill="#fff" d="M7 16 15 8l4 4v9c-2-3-7-5-12-5Zm26 0-8-8-4 4v9c2-3 7-5 12-5Z"/>
+    <path fill="#fff" d="M7 18c5 0 9 2 12 5v9c-2-4-5-6-9-7Zm26 0c-5 0-9 2-12 5v9c2-4 5-6 9-7Z"/>
+  </svg>
+  M2P
+</div>
 <span class="subtitle">Markdown to PDF</span>
 <div class="local"><svg><use href="#shield"/></svg>Processed locally</div>
 <button id="guide"><svg><use href="#help"/></svg>How it works</button>
@@ -52,7 +60,10 @@
 <label for="title">Document title</label>
 <input id="title" maxlength="400" value="Orbital Mechanics">
 <label for="paper">Page size</label>
-<select id="paper"><option value="A4">A4 (210 × 297 mm)</option><option value="Letter">US Letter (8.5 × 11 in)</option></select>
+<div class="paper-select">
+  <select id="paper"><option value="A4">A4 (210 × 297 mm)</option><option value="Letter">US Letter (8.5 × 11 in)</option></select>
+  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 5.75 4.5 4.5 4.5-4.5"/></svg>
+</div>
 </section>
 <div id="alert" role="alert" hidden></div>
 <button id="save" disabled><svg><use href="#download"/></svg><span>Preparing PDF…</span></button>
@@ -74,7 +85,7 @@
 <dialog>
 <h2>How it works</h2>
 <p>Select a Markdown file with its images, or use a ZIP containing one .md file and its image folders. You can add missing images later.</p>
-<p>The title starts from the filename. md2pdf generates the PDF locally as you make changes. The preview opens at the first page of text. Scroll up to see the cover and clickable contents.</p>
+<p>The title starts from the filename. M2P generates the PDF locally as you make changes. The preview opens at the first page of text. Scroll up to see the cover and clickable contents.</p>
 <p>Choose <b>Download PDF</b> to save the previewed file. Remote images are never fetched. Use local image paths instead.</p>
 <a href="./example.zip" download>Download the sample ZIP</a>
 <form method="dialog"><button>Close</button></form>
