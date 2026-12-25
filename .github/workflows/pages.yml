@@ -1,4 +1,4 @@
-name: Test and deploy Folio
+name: Test and deploy md2pdf
 on:
   push:
     branches: [main]

@@ -14,6 +14,7 @@ test('all headings have matching TOC destinations and PDF outlines',async()=>{
   assert.deepEqual(result.warnings,[])
   const pdf=await PDFDocument.load(result.bytes)
   assert.ok(pdf.catalog.has(PDFName.of('Outlines')))
+  assert.equal(pdf.getCreator(),'md2pdf')
   const annotations=pdf.getPage(1).node.Annots()
   assert.equal(annotations.size(),result.headings.length)
   assert.equal(result.headings[0].number,3)

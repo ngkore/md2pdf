@@ -5,3 +5,6 @@ dist/
 __pycache__/
 *.pyc
 md2pdf-source.zip
+
+/plan.md
+/todo.md

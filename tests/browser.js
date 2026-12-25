@@ -10,13 +10,15 @@ const browser=await chromium.launch()
 try{
   server.listen(0,'127.0.0.1')
   await once(server,'listening')
-  for(const url of ['http://127.0.0.1:'+server.address().port+'/md2pdf/',pathToFileURL('dist/Folio.html').href]){
+  for(const url of ['http://127.0.0.1:'+server.address().port+'/md2pdf/',pathToFileURL('dist/md2pdf.html').href]){
     const page=await browser.newPage()
     page.on('pageerror',console.error)
     page.on('console',m=>{if(m.type()==='error')console.error(m.text())})
     const external=[]
     page.on('request',req=>{if(/^https?:/.test(req.url())&&!req.url().startsWith('http://127.0.0.1:'))external.push(req.url())})
     await page.goto(url)
+    assert.equal(await page.title(),'md2pdf · Markdown to PDF')
+    assert.equal(await page.innerText('.brand'),'md2pdf')
     await page.waitForSelector('[data-page="3"] canvas')
     assert.equal(await page.locator('#alert').textContent(),'')
     await page.click('#prev')
@@ -33,6 +35,7 @@ try{
     const saved=await download
     assert.equal(saved.suggestedFilename(),'New cover.pdf')
     const doc=await PDFDocument.load(await readFile(await saved.path()))
+    assert.equal(doc.getCreator(),'md2pdf')
     assert.equal(doc.getTitle(),'New cover')
     assert.ok(doc.getPageCount()>=8)
     await page.click('#source')

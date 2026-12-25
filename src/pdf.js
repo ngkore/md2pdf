@@ -9,7 +9,7 @@ const margin=72
 export async function generate(input,fontData,decode=rasterize){
   const doc=await PDFDocument.create()
   doc.setTitle(input.title)
-  doc.setCreator('Folio')
+  doc.setCreator('md2pdf')
   doc.registerFontkit(fontAdapter)
   const fonts=await Promise.all(fontData.map(bytes=>doc.embedFont(bytes)))
   const links=[],headings=[],warnings=new Set(),images=new Map()
